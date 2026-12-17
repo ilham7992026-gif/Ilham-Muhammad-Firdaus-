@@ -80,7 +80,7 @@ static int run() {
     assert(fromCsv.findById(1) != nullptr);
     assert(fromCsv.findById(30) != nullptr);
 
-    std::cout << "[T9] bad row does not insert partial\n";
+    std::cout << "[T9] bad row => transactional load fails, no partial insert\n";
     const std::string badPath = "/tmp/bad_k08.csv";
     {
         std::ofstream out(badPath);
@@ -91,14 +91,13 @@ static int run() {
     }
     LinkedList badList;
     LoadReport badRep = loadCsvToList(badPath, badList, 0);
-    std::cout << "  loaded=" << badRep.loaded << " skipped=" << badRep.skipped << " totalRows=" << badRep.totalRows << "\n";
+    std::cout << "  loaded=" << badRep.loaded << " skipped=" << badRep.skipped << " totalRows=" << badRep.totalRows << " ok=" << badRep.ok << "\n";
     for (const auto& e : badRep.errors) std::cout << "  err: " << e << "\n";
-    assert(badRep.loaded == 2);
-    assert(badRep.skipped == 1);
-    assert(badList.count() == 2);
-    assert(badList.findById(2) == nullptr); // bad row not inserted
+    assert(badRep.ok == false);
+    assert(badRep.skipped >= 1);
+    assert(badList.count() == 0); // transactional: no partial commit
 
-    std::cout << "[T10] duplicate ID in file rejected\n";
+    std::cout << "[T10] duplicate ID in file rejected (transactional)\n";
     const std::string dupPath = "/tmp/dup_k08.csv";
     {
         std::ofstream out(dupPath);
@@ -108,9 +107,9 @@ static int run() {
     }
     LinkedList dupList;
     LoadReport dupRep = loadCsvToList(dupPath, dupList, 0);
-    assert(dupRep.loaded == 1);
-    assert(dupRep.skipped == 1);
-    assert(dupList.count() == 1);
+    assert(dupRep.ok == false);
+    assert(dupRep.skipped >= 1);
+    assert(dupList.count() == 0);
 
     std::cout << "ALL_TESTS_PASS\n";
     return 0;

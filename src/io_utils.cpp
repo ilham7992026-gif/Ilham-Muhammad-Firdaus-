@@ -193,14 +193,33 @@ bool parseCandidateRow(const std::vector<std::string>& cols, Candidate& out, std
     return true;
 }
 
+static bool isDataLineInvalidForLoad(const Candidate& c, const std::string& parseReason, std::string& why) {
+    // Untuk load file: baris yang tidak bisa diparse/invalid struktur/nilai => error.
+    // (Dataset utama harus VALID; incomplete/invalid di file dianggap rusak untuk load transactional.)
+    if (parseReason == "ok") {
+        if (c.statusData == "VALID") return false;
+        why = "status_data bukan VALID (" + c.statusData + ")";
+        return true;
+    }
+    // parseReason dapat berupa alasan validasi dari validateAndNormalize
+    if (c.statusData != "VALID") {
+        why = parseReason;
+        return true;
+    }
+    return false;
+}
+
 LoadReport loadCsvToList(const std::string& path, LinkedList& list, std::size_t expectedCount) {
     LoadReport report;
     std::ifstream in(path);
     if (!in) {
+        report.ok = false;
         report.errors.push_back("gagal membuka file: " + path);
         return report;
     }
 
+    // Baca ke struktur sementara dulu (transactional): jangan sentuh list aktif.
+    LinkedList temp;
     std::string line;
     int lineNo = 0;
     bool headerSeen = false;
@@ -211,7 +230,12 @@ LoadReport loadCsvToList(const std::string& path, LinkedList& list, std::size_t 
         if (t.empty()) continue;
         if (!headerSeen) {
             headerSeen = true;
-            continue; // skip header
+            // validasi header minimal
+            const std::string expected = "id,nama_pelapor,kategori,kode_unit,kesesuaian_persen,tingkat_keparahan,dampak_masyarakat,urgensi_penanganan,status_data,data_origin,seed";
+            if (t != expected) {
+                report.errors.push_back("baris " + std::to_string(lineNo) + ": header CSV tidak sesuai");
+            }
+            continue;
         }
         ++report.totalRows;
         std::vector<std::string> cols = splitCsvLine(line);
@@ -222,12 +246,18 @@ LoadReport loadCsvToList(const std::string& path, LinkedList& list, std::size_t 
             report.errors.push_back("baris " + std::to_string(lineNo) + ": " + reason + " (record tidak dimasukkan)");
             continue;
         }
-        if (list.containsId(c.id)) {
+        std::string why;
+        if (isDataLineInvalidForLoad(c, reason, why)) {
+            ++report.skipped;
+            report.errors.push_back("baris " + std::to_string(lineNo) + ": " + why + " (record tidak dimasukkan)");
+            continue;
+        }
+        if (temp.containsId(c.id)) {
             ++report.skipped;
             report.errors.push_back("baris " + std::to_string(lineNo) + ": ID duplikat " + std::to_string(c.id) + " (record tidak dimasukkan)");
             continue;
         }
-        if (!list.insertBack(c)) {
+        if (!temp.insertBack(c)) {
             ++report.skipped;
             report.errors.push_back("baris " + std::to_string(lineNo) + ": gagal insert (ID duplikat?)");
             continue;
@@ -238,17 +268,29 @@ LoadReport loadCsvToList(const std::string& path, LinkedList& list, std::size_t 
     if (!headerSeen) {
         report.errors.push_back("file kosong atau header tidak ditemukan");
     }
-    if (expectedCount > 0 && list.count() != expectedCount) {
-        report.errors.push_back("jumlah record termuat=" + std::to_string(list.count()) +
+    if (in.bad()) {
+        report.errors.push_back("gagal membaca file (I/O error): " + path);
+    }
+    if (expectedCount > 0 && temp.count() != expectedCount) {
+        report.errors.push_back("jumlah record termuat=" + std::to_string(temp.count()) +
                                 " (ekspektasi " + std::to_string(expectedCount) + ")");
     }
+
+    // Commit hanya jika tidak ada error sama sekali.
+    report.ok = report.errors.empty();
+    if (report.ok) {
+        list.clear();
+        // pindahkan node demi node (copy insert) dari temp ke list aktif
+        for (const Node* cur = temp.getHead(); cur != nullptr; cur = cur->next) {
+            list.insertBack(cur->data);
+        }
+    }
+    // jika gagal: list aktif tidak diubah
     return report;
 }
 
 std::string statusReason(const Candidate& c) {
     Candidate tmp = c;
-    std::string reason;
-    // Re-evaluate reason based on content.
     if (tmp.id <= 0) return "id tidak valid";
     if (trim(tmp.namaPelapor).empty() || trim(tmp.kategori).empty() || trim(tmp.kodeUnit).empty() ||
         tmp.kesesuaianPersen < 0.0 || tmp.tingkatKeparahan < 0 || tmp.dampakMasyarakat < 0 || tmp.urgensiPenanganan < 0) {
@@ -263,8 +305,7 @@ std::string statusReason(const Candidate& c) {
     if (tmp.dampakMasyarakat < 0) return "dampak_masyarakat negatif";
     if (tmp.urgensiPenanganan < 0 || tmp.urgensiPenanganan > 4) return "urgensi_penanganan di luar rentang";
     if (tmp.statusData == "VALID") return "ok";
-    reason = "status eksplisit: " + tmp.statusData;
-    return reason;
+    return "status eksplisit: " + tmp.statusData;
 }
 
 bool saveCsvFromList(const std::string& path, const LinkedList& list, std::string& err) {
@@ -290,9 +331,14 @@ bool saveCsvFromList(const std::string& path, const LinkedList& list, std::strin
             << r.statusData << ','
             << r.dataOrigin << ','
             << r.seed << '\n';
+        if (!out.good()) {
+            err = "gagal menulis data ke file: " + path;
+            return false;
+        }
     }
+    out.flush();
     if (!out.good()) {
-        err = "gagal menulis file: " + path;
+        err = "gagal flush file: " + path;
         return false;
     }
     err.clear();

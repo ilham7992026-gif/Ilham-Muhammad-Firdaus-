@@ -1,0 +1,14 @@
+STATUS: NOT VERIFIED
+URL: (belum ada - GitHub Pages belum diaktifkan/diverifikasi)
+
+Alasan:
+- Belum ada persetujuan eksplisit mahasiswa untuk mempublikasikan repository sebagai public dan menerbitkan GitHub Pages.
+- Belum ada tindakan push/publikasi dan verifikasi URL tanpa login.
+
+Langkah yang dibutuhkan (dengan persetujuan eksplisit):
+1) Setujui publikasi public + Pages dan pastikan repo tidak berisi secret/data pribadi.
+2) Push ke remote yang benar, aktifkan GitHub Pages (Settings > Pages, branch main / folder docs).
+3) Buka URL Pages di jendela privat (tanpa login) dan uji fungsi utama.
+4) Ganti file ini dengan URL final yang terverifikasi.
+
+Catatan: jangan isi URL palsu. Jika diblokir/berbayar/kuota habis -> FULL STOP (PUBLISH_BLOCKED/DEPLOY_BLOCKED).

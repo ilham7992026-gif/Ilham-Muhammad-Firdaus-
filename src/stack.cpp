@@ -2,21 +2,27 @@
 
 #include <iostream>
 
-ActionStack::ActionStack() : top_(nullptr), size_(0) {}
+ActionStack::ActionStack(int capacity) : top_(nullptr), size_(0), capacity_(capacity) {
+    if (capacity_ < 0) capacity_ = 0;
+}
 
 ActionStack::~ActionStack() {
     clear();
 }
 
-void ActionStack::push(const std::string& aksi) {
+bool ActionStack::push(const ActionItem& aksi) {
+    if (capacity_ > 0 && size_ >= capacity_) {
+        return false; // overflow: kapasitas penuh
+    }
     StackNode* node = new StackNode(aksi);
     node->next = top_;
     top_ = node;
     ++size_;
+    return true;
 }
 
-bool ActionStack::pop(std::string& out) {
-    if (top_ == nullptr) return false;
+bool ActionStack::pop(ActionItem& out) {
+    if (top_ == nullptr) return false; // underflow/kosong
     StackNode* node = top_;
     out = node->aksi;
     top_ = node->next;
@@ -25,12 +31,26 @@ bool ActionStack::pop(std::string& out) {
     return true;
 }
 
+bool ActionStack::peek(ActionItem& out) const {
+    if (top_ == nullptr) return false;
+    out = top_->aksi;
+    return true;
+}
+
 bool ActionStack::isEmpty() const {
     return top_ == nullptr;
 }
 
+bool ActionStack::isFull() const {
+    return capacity_ > 0 && size_ >= capacity_;
+}
+
 int ActionStack::size() const {
     return size_;
+}
+
+int ActionStack::capacity() const {
+    return capacity_;
 }
 
 void ActionStack::clear() {
@@ -50,8 +70,17 @@ void ActionStack::display(std::ostream& os) const {
     const StackNode* cur = top_;
     int i = 1;
     while (cur != nullptr) {
-        os << i << ". " << cur->aksi << "\n";
+        os << i << ". [" << cur->aksi.actionType << "] " << cur->aksi.description << "\n";
         cur = cur->next;
         ++i;
     }
+}
+
+ActionItem makeAction(const std::string& type, const std::string& desc) {
+    ActionItem a;
+    a.actionType = type;
+    a.description = desc;
+    a.hasBefore = false;
+    a.hasAfter = false;
+    return a;
 }

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K08 - Demo Pengelolaan Pengaduan & Layanan Publik</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>K08 — Pengelolaan Pengaduan & Layanan Publik (Demo Web)</h1>
+    <p class="sub">Demo statis HTML/CSS/JS untuk uji fungsi. <b>C++17 tetap implementasi utama</b> (source di repo, dijalankan di Codespaces). Data sintetis 30 record, seed 42.</p>
+    <p class="warn">Simulasi UAS/edukasi. Bukan kebijakan resmi, bukan sistem tanggap darurat, bukan bukti empiris. "Keselamatan" hanya simulasi administrasi prioritas.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Ringkas</h2>
+      <p>Modul: M1-Klasifikasi, M2-Prioritas. Formula: <code>S = 0.50*M1 + 0.50*M2</code>. Normalisasi min-max pada record VALID dalam dataset aktif. Skor tampil 2 desimal (presisi internal dipertahankan).</p>
+      <p id="countInfo"></p>
+      <button id="btnReset" class="secondary">Muat Ulang Dataset (30)</button>
+    </section>
+
+    <section class="card">
+      <h2>CRUD / Validasi</h2>
+      <div class="grid">
+        <label>ID <input id="f_id" type="number" min="1" value="31"></label>
+        <label>Nama pelapor <input id="f_nama" value="Pelapor_31"></label>
+        <label>Kategori
+          <select id="f_kategori">
+            <option>Administrasi</option><option>Fasilitas</option><option>Lingkungan</option><option>Keselamatan</option><option>Informasi</option>
+          </select>
+        </label>
+        <label>Kode unit
+          <select id="f_unit">
+            <option>ADM01</option><option>FAS01</option><option>LING01</option><option>KES01</option><option>INF01</option>
+          </select>
+        </label>
+        <label>Kesesuaian (%) <input id="f_kesesuaian" type="number" min="0" max="100" step="0.01" value="80"></label>
+        <label>Keparahan (0-4) <input id="f_sev" type="number" min="0" max="4" step="1" value="2"></label>
+        <label>Dampak (jumlah) <input id="f_dampak" type="number" min="0" step="1" value="50"></label>
+        <label>Urgensi (0-4) <input id="f_urg" type="number" min="0" max="4" step="1" value="2"></label>
+      </div>
+      <div class="actions">
+        <button id="btnAdd">Tambah</button>
+        <button id="btnUpdate">Ubah (by ID)</button>
+        <button id="btnDelete" class="danger">Hapus (by ID)</button>
+        <button id="btnUndo" class="secondary">Undo (Stack LIFO)</button>
+      </div>
+      <p id="formMsg" class="msg"></p>
+      <p class="small">Kosongkan field angka untuk simulasi DATA_INCOMPLETE. Nilai luar rentang/kategori-kode tidak dikenal => INVALID. Record non-VALID tidak masuk ranking.</p>
+    </section>
+
+    <section class="card">
+      <h2>Pencarian (Linear Search)</h2>
+      <div class="actions">
+        <label>Mode
+          <select id="s_mode"><option value="id">ID</option><option value="kategori">Kategori (substring)</option></select>
+        </label>
+        <label>Kunci <input id="s_key" value="1"></label>
+        <button id="btnSearch">Cari</button>
+      </div>
+      <p id="searchMsg" class="small"></p>
+      <div id="searchResult" class="table-wrap"></div>
+    </section>
+
+    <section class="card">
+      <h2>Ranking (Selection Sort manual, VALID saja)</h2>
+      <div id="tableRanking" class="table-wrap"></div>
+    </section>
+
+    <section class="card">
+      <h2>Semua Data</h2>
+      <div id="tableData" class="table-wrap"></div>
+    </section>
+
+    <section class="card">
+      <h2>Riwayat Undo (Stack LIFO)</h2>
+      <div id="stackView"></div>
+    </section>
+
+    <section class="card small">
+      <h2>Catatan Parity & Batasan</h2>
+      <ul>
+        <li>Logika/rubrik/formula JS diselaraskan dengan C++17 (M1/M2/S, min-max VALID, tie-break, status). Lihat <code>TEST_PARITY.md</code>.</li>
+        <li>GitHub Pages = statis (tanpa eksekusi binary C++/backend). Untuk audit algoritma, jalankan C++17 di Codespaces.</li>
+        <li>Mapping jenis layanan (ASSUMPTION): ADM01/FAS01/LING01/KES01/INF01 sesuai kategori; mismatch skor 50.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="small">K08 - UAS Algoritma - data sintetis - tidak untuk keputusan nyata.</footer>
+  <script src="app.js"></script>
+</body>
+</html>

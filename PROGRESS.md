@@ -11,10 +11,10 @@
 | 06 | Implementasi M1 | DONE | `src/m1.hpp/.cpp`, update `src/algorithms.cpp`, `src/selftest_m1.cpp`, `docs/m1_method.md`. | Konversi M1 terpisah + bobot 50/30/20 + test min/max/tengah/max==min/kosong/invalid/manual. |
 | 07 | Implementasi M2 | DONE | `src/m2.hpp/.cpp`, update `src/algorithms.cpp`, `src/selftest_m2.cpp`, `docs/m2_method.md`. | Konversi M2 terpisah + bobot 40/35/25 + test ordinal/batas/max==min/kosong/invalid/manual. |
 | 08 | Integrasi menu + ranking | DONE | `src/app_main.cpp`, `src/stack.hpp/.cpp`, `src/io_utils.*` (save/statusReason), `src/selftest_stage8.cpp`. | Menu terintegrasi (CRUD/hitung/ranking/cari/riwayat/simpan/muat/keluar), formula final `S=0.50*M1+0.50*M2`, hanya VALID ranking, alasan non-VALID tampil, validasi input/EOF. |
-| 09 | Stack + file handling | TODO | - | - |
-| 10 | Pengujian | TODO | - | - |
-| 11 | Validasi sensitivitas | TODO | - | - |
-| 12 | Dokumentasi + demo + audit | TODO | - | Butuh persetujuan publikasi eksplisit sebelum push/Pages. |
+| 09 | Stack + file handling | DONE | `src/stack.hpp/.cpp`, `src/io_utils.*` (transactional load/save), `src/app_main.cpp` (menu riwayat+undo), `src/selftest_stage9.cpp`, `docs/stack_file_handling.md`. | LIFO stack manual + peek/overflow/underflow + undo; CSV save/load+roundtrip; load transactional; error handling diuji. |
+| 10 | Pengujian | DONE | `docs/test_plan.md` (test plan + hasil aktual). | Clean build PASS; 6 selftest PASS; E2E/smoke PASS; 1 defect input status manual diperbaiki+reverify; web/parity NOT RUN (web belum ada). |
+| 11 | Validasi sensitivitas | DONE | `docs/validation_report.md`; validator C++17 `/tmp/k08_validator.cpp` (compile+run). | 30 record valid/unik/rentang OK; statistik+relasi sintetis+cek max==min/outlier; sensitivitas WHAT-IF (baseline tidak diubah). |
+| 12 | Dokumentasi + demo + audit | DONE (publikasi: PUBLISH_BLOCKED) | `README.md`, `docs/technical_report.md`, `docs/demo_guide.md`, `docs/rps_mapping.md`, `TEST_PARITY.md`, `web/`+`docs/` demo, `WEB_DEMO_URL.txt`. Build+6 selftest final PASS. | Auth GitHub: OK (gh auth). Persetujuan publikasi eksplisit: BELUM DIBERIKAN => tidak push/Pages. WEB_DEMO_URL: NOT VERIFIED. |
 
 ## Log tahap 01
 - 2026-12-16: baca `00_README.md`, `01_analisis_spesifikasi.md`; cek repo/sumber. Buat `AGENTS.md`,`PROJECT_SPEC.md`,`PROGRESS.md`. Build/test: NOT RUN.
@@ -83,3 +83,40 @@
 - Build/test: **PASS**.
 - Kendala: menu 9 saat ini simpan CSV data (bukan undo stack); "riwayat" = log aksi (stack LIFO manual) bukan undo state penuh (undo penuh bisa tahap 09). `showAll` menampilkan skor via to_string (presisi panjang) tapi ranking sudah 2 desimal.
 - Next: tahap 09 setelah user instruksikan.
+
+## Log tahap 10
+- Tanggal: 2026-12-17
+- Aksi: baca `10_pengujian.md`; buat `docs/test_plan.md`; jalankan clean build + semua selftest + E2E/smoke + cek dataset.
+- File dibuat/diubah: `docs/test_plan.md`, `src/app_main.cpp` (fix defect statusData manual), `PROGRESS.md`.
+- Perintah & hasil:
+  - `g++ -std=c++17 -Wall -Wextra -pedantic ...` (app + 6 selftest, `/tmp/k08build`) -> **PASS** (EXIT 0 semua).
+  - `/tmp/k08build/selftest` -> `ALL_TESTS_PASS`; `selftest_stage5` -> `ALL_STAGE5_TESTS_PASS`; `selftest_m1` -> `ALL_M1_TESTS_PASS`; `selftest_m2` -> `ALL_M2_TESTS_PASS`; `selftest_stage8` -> `ALL_STAGE8_TESTS_PASS`; `selftest_stage9` -> `ALL_STAGE9_TESTS_PASS`.
+  - Cek dataset (`/tmp/check_dataset`) -> ok=1 loaded=30 count=30 unique_ids=30 cats=5 boundary+mismatch(4) -> **PASS**.
+  - E2E menu (`/tmp/k08build/k08_app < /tmp/k08_e2e.txt`) -> EXIT 0 (tampil/load/tambah/ubah/hapus/hitung/ranking/cari/riwayat/save). **PASS**.
+  - Smoke: file not found -> gagal & data aktif dipertahankan; load rusak setelah data aktif -> transactional gagal, count tetap 30; save+load roundtrip 30 -> OK; demo undo LIFO -> OK.
+- Defect: `inputCandidateInteractive` tidak reset `statusData` (record valid jadi DATA_INCOMPLETE). Fix: reset `statusData=""` sebelum validasi. Rebuild+smoke verifikasi -> **PASS** (VALID/31).
+- Web/parity: `web/` belum ada -> pengujian browser & `TEST_PARITY.md` **NOT RUN** (tahap 12).
+- Next: tahap 11 setelah user instruksikan.
+
+## Log tahap 11
+- Tanggal: 2026-12-17
+- Aksi: baca `11_validasi_sensitivitas.md`; buat validator C++17 sementara (`/tmp/k08_validator.cpp`) untuk cek 30 record/ID unik/rentang/kategori/status/seed, statistik deskriptif, ringkasan M1/M2/S, hubungan variabel sintetis, cek max==min & outlier, dan sensitivitas bobot WHAT-IF; tulis `docs/validation_report.md`.
+- File dibuat/diubah: `docs/validation_report.md`, `PROGRESS.md` (validator di `/tmp`, tidak ditambah ke source proyek).
+- Perintah & hasil:
+  - `g++ -std=c++17 -Wall -Wextra -pedantic -I. /tmp/k08_validator.cpp src/linked_list.cpp src/io_utils.cpp src/m1.cpp src/m2.cpp src/algorithms.cpp -o /tmp/k08_validator` -> **PASS** (EXIT 0).
+  - `/tmp/k08_validator` -> **PASS** (EXIT 0, `VALIDATOR_DONE`). Ringkas: ok=1 loaded=30 count=30 unique_ids=30 cats=5 semua VALID; boundary ada; mismatch=4; statistik (mean) kesesuaian 78.93, dampak 79.53, M1 70.66, M2 45.32, S 57.99; max==min NO (simulasi max==min -> skor 50, no div0); outlier IQR dampak: none.
+  - Sensitivitas WHAT-IF (baseline 0.50/0.50 tidak diubah): skenario 0.6/0.4,0.4/0.6,0.7/0.3,0.3/0.7 -> Top1 tetap ID26, Top3 stabil (ID26,ID5,ID12); rank berubah max 6 (ID13). Simulasi saja.
+- Catatan: hubungan variabel = karakteristik data sintetis, bukan bukti empiris/kausal. Tidak ada ubah bobot/formula.
+- Next: tahap 12 setelah user instruksikan.
+
+## Log tahap 12
+- Tanggal: 2026-12-17
+- Aksi: baca `12_dokumentasi_demo_audit.md`; audit secret (scan pola token/password/key -> hanya false-positive teks aturan); cek git remote+status; buat demo web statis `web/` dan salin ke `docs/` (Pages-ready); buat `TEST_PARITY.md` (5 vektor, C++ vs JS Node VM); buat `README.md`, `docs/technical_report.md`, `docs/demo_guide.md`, `docs/rps_mapping.md`, `WEB_DEMO_URL.txt`; jalankan build+test final.
+- File dibuat/diubah: `README.md`, `TEST_PARITY.md`, `WEB_DEMO_URL.txt`, `web/index.html,style.css,app.js`, `docs/index.html,style.css,app.js`, `docs/technical_report.md`, `docs/demo_guide.md`, `docs/rps_mapping.md`, `PROGRESS.md`.
+- Perintah & hasil:
+  - Build final: `g++ -std=c++17 -Wall -Wextra -pedantic ... app_main.cpp -o /tmp/k08final/k08_app` -> **PASS**; build 6 selftest -> **PASS**.
+  - Test final: `/tmp/k08final/selftest` `ALL_TESTS_PASS`; `selftest_stage5` `ALL_STAGE5_TESTS_PASS`; `selftest_m1` `ALL_M1_TESTS_PASS`; `selftest_m2` `ALL_M2_TESTS_PASS`; `selftest_stage8` `ALL_STAGE8_TESTS_PASS`; `selftest_stage9` `ALL_STAGE9_TESTS_PASS`.
+  - Parity (5 vektor): C++ `/tmp/parity` vs Node VM `web/app.js` -> logika/ranking/status/counts sama; selisih tampilan 0.01 pada kasus .125 karena rounding (C++ round-half-even teramati, JS toFixed round-half-up) -> JS `fmt()` disesuaikan ke round-half-even; status parity dicatat di `TEST_PARITY.md`. Uji klik browser GUI: **NOT RUN**.
+- Git/auth: `git remote -v` origin github.com/ilham7992026-gif/Ilham-Muhammad-Firdaus- (main). `gh auth status` -> logged in (hahe-netizen) OK.
+- Publikasi/deploy: **PUBLISH_BLOCKED / DEPLOY_BLOCKED** — persetujuan eksplisit publikasi public+Pages BELUM diberikan oleh user; tidak ada `git add/commit/push`, tidak mengubah visibility, tidak aktivasi Pages. `WEB_DEMO_URL.txt` = NOT VERIFIED (tanpa URL palsu).
+- Kendala tersisa: butuh persetujuan eksplisit + verifikasi Pages tanpa login untuk URL final; uji browser GUI web NOT RUN; workbook sumber tidak ada.
